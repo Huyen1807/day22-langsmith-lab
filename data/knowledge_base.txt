@@ -1,0 +1,60 @@
+KNOWLEDGE BASE: AI & LLM DEVELOPMENT
+
+1. MACHINE LEARNING & DEEP LEARNING FOUNDATIONS
+- Main Types of ML: Co 3 loai chinh: Hoc co giam sat (Supervised - hoc tu du lieu co nhan), Hoc khong giam sat (Unsupervised - tim cau truc trong du lieu khong nhan), va Hoc tang cuong (Reinforcement Learning - hoc qua thu sai va phan thuong).
+- Overfitting: La hien tuong mo hinh hoc qua ky cac chi tiet va nhieu trong du lieu huan luyen, dan den viec du doan kem tren du lieu moi.
+- Bias-Variance Tradeoff: Bias (Do chech) la sai so do gia thuyet qua don gian; Variance (Phuong sai) la sai so do mo hinh qua nhay cam voi bien dong nho cua du lieu. Muc tieu la tim diem can bang de toi thieu hoa tong sai so.
+- Regularization: Cac ky thuat nhu L1 (Lasso) hoac L2 (Ridge) giup ngan chan overfitting bang cach them mot hinh phat (penalty) vao ham mat mat dua tren do lon cua trong so.
+- Cross-validation: Phuong phap danh gia mo hinh bang cach chia du lieu thanh nhieu phan (folds), huan luyen tren mot so phan va kiem tra tren phan con lai de dam bao tinh tong quat.
+- Backpropagation: Thuat toan lan truyen nguoc giup tinh toan dao ham cua ham mat mat theo tung trong so trong mang no-ron, tu do cap nhat trong so de toi uu mo hinh.
+- CNN (Convolutional Neural Networks): Chu yeu duoc dung cho xu ly hinh anh va nhan dien mau nho cac lop tich chap co kha nang trich xuat dac trung khong gian.
+- LSTM & Vanishing Gradient: LSTM (Long Short-Term Memory) giai quyet van de triet tieu dao ham bang cac "cong" (gates) cho phep luu giu thong tin quan trong qua cac chuoi dai.
+- Activation Functions: Cac ham pho bien gom ReLU (loai bo gia tri am), Sigmoid/Softmax (tao xac suat) va Tanh.
+- Pooling Layers: Trong CNN, lop pooling (nhu Max Pooling) giup giam kich thuoc du lieu (downsampling), giam tinh toan va trich xuat cac dac trung quan trong nhat.
+
+2. NLP & TRANSFORMER ARCHITECTURES
+- Transformer: Kien truc dua hoan toan tren co che Attention, loai bo de quy (RNN) de cho phep tinh toan song song va xu ly ngu canh tot hon.
+- Word Embeddings: Ky thuat bieu dien tu ngu duoi dang cac vector so thuc trong khong gian da chieu, noi cac tu co nghia gan nhau se dung gan nhau.
+- Transfer Learning in NLP: Viec lay mot mo hinh da duoc huan luyen tren tap du lieu khong lo (nhu BERT) va tinh chinh (fine-tune) lai cho mot tac vu cu the hon.
+- Self-Attention: Co che cho phep mo hinh nhin vao cac tu khac trong cung mot cau de hieu ro hon ngu canh cua tu hien tai.
+- BERT vs GPT: BERT la Encoder-only (hieu ngon ngu hai chieu), trong khi GPT la Decoder-only (sinh ngon ngu theo kieu tu hoi quy - autoregressive).
+- Instruction Tuning: Qua trinh tinh chinh LLM tren cac cap (cau lenh, cau tra loi) de mo hinh biet cach tuan thu yeu cau cua nguoi dung thay vi chi du doan tu tiep theo.
+- RLHF (Reinforcement Learning from Human Feedback): Ky thuat dung phan hoi cua con nguoi de huan luyen mo hinh phan thuong, tu do toi uu LLM sao cho an toan va huu ich hon.
+- Chain-of-Thought (CoT): Ky thuat goi y (prompting) yeu cau mo hinh giai thich tung buoc tu duy truoc khi dua ra ket qua cuoi cung.
+- GPT Training: GPT (Generative Pre-trained Transformer) duoc huan luyen truoc tren kho van ban khong lo de du doan tu tiep theo (next token prediction).
+- Context Length of GPT-4: Cua so ngu canh cua GPT-4 cho phep xu ly mot luong lon token trong mot lan goi (vi du 8k, 32k hoac len den 128k voi GPT-4 Turbo).
+
+3. RAG & VECTOR DATABASES
+- RAG (Retrieval-Augmented Generation): Quy trinh ket hop viec truy xuat du lieu tu nguon ben ngoai (Vector DB) va dua vao prompt de LLM tra loi chinh xac, cap nhat hon.
+- RAG Pipeline Components: Bao gom: Ingestion (nap du lieu), Chunking (chia nho), Embedding (so hoa), Retrieval (truy xuat) va Generation (sinh phan hoi).
+- Dense Retrieval: Su dung vector embeddings de tim kiem theo y nghia (semantic), thay vi chi tim kiem tu khoa chinh xac (Sparse retrieval).
+- Chunking Strategy: Viec chia van ban thanh cac doan nho rat quan trong vi no giup du lieu khop voi cua so ngu canh (context window) cua LLM va tang do chinh xac khi truy xuat.
+- Vector Databases: Cac co so du lieu chuyen dung (nhu Pinecone, Weaviate, Milvus) de luu tru va tim kiem vector hieu suat cao.
+- FAISS: Thu vien cua Meta giup tim kiem tuong dong va phan cum cac vector day dac mot cach cuc nhanh.
+- HNSW (Hierarchical Navigable Small World): Mot thuat toan do thi pho bien giup tim kiem lang gieng gan nhat (ANN) trong khong gian vector voi toc do rat cao.
+- Hybrid Search: Ket hop ca tim kiem vector (ngu nghia) va tim kiem van ban truyen thong (BM25/keyword) de co ket qua toi uu nhat.
+- Semantic Meaning: Text embeddings chuyen doi van ban thanh toa do vector sao cho cac khai niem co y nghia tuong tu nam gan nhau trong khong gian toan hoc.
+
+4. LANGCHAIN & LANGSMITH ECOSYSTEM
+- LangChain: Mot framework ma nguon mo giup xay dung cac ung dung LLM bang cach ket noi cac thanh phan (Chains, Agents, Memory) lai voi nhau.
+- LCEL (LangChain Expression Language): Cach viet code theo kieu khai bao (declarative) giup de dang tao va tuy bien cac chuoi (chains) trong LangChain.
+- LangGraph: Mot thu vien mo rong cua LangChain de xay dung cac ung dung AI dang do thi, cho phep tao cac Agent co trang thai (stateful) va co vong lap.
+- Memory in LangChain: Ho tro nhieu loai bo nho nhu ConversationBufferMemory (luu toan bo), ConversationSummaryMemory (tom tat lich su).
+- Retrievers: Thanh phan trong LangChain chiu trach nhiem lay du lieu tu nguon (nhu VectorStore) de phuc vu RAG.
+- LangSmith: Nen tang dung de kiem thu, go loi (debug) va giam sat cac ung dung LLM.
+- Traces trong LangSmith: Ghi lai chi tiet tung buoc chay cua Chain, bao gom input, output, thoi gian va luong token tieu thu.
+- Prompt Hub: Noi luu tru, chia se va quan ly cac phien ban prompt tap trung.
+- Monitoring Production: LangSmith cung cap dashboard de theo doi hieu nang, chi phi va loi cua ung dung LLM trong thuc te.
+- Datasets for Evaluation: Cac tap du lieu trong LangSmith dung de chay test (evals) tu dong nham dam bao chat luong mo hinh.
+
+5. EVALUATION & AI SAFETY
+- RAGAS: Framework danh gia he thong RAG ma khong can dap an chuan (ground truth) do con nguoi viet, su dung chinh LLM de danh gia.
+- Faithfulness in RAGAS: Do luong xem cau tra loi co thuc su dua tren tai lieu truy xuat duoc hay khong (tranh ao giac).
+- Answer Relevancy in RAGAS: Do luong xem cau tra loi co thuc su giai quyet dung cau hoi cua nguoi dung hay khong.
+- Context Recall in RAGAS: Kiem tra xem tai lieu truy xuat co chua dung thong tin can thiet de tra loi cau hoi hay khong.
+- RAGAS Inputs: Thuong yeu cau 4 thanh phan: Question, Contexts, Answer, va doi khi la Ground Truth.
+- Guardrails AI: Thu vien giup kiem soat dau ra cua LLM, dam bao no tuan thu cau truc mong muon hoac khong chua noi dung doc hai.
+- PII (Personally Identifiable Information): Thong tin dinh danh ca nhan. Can phat hien va an PII trong phan hoi cua LLM de dam bao quyen rieng tu.
+- Structured Output Validation: Dam bao LLM tra ve dung dinh dang (nhu JSON) de he thong lap trinh co the xu ly duoc.
+- Constitutional AI: Phuong phap huan luyen AI dua tren mot bo "hien phap" (cac nguyen tac) de mo hinh tu dieu chinh hanh vi an toan.
+- AI Safety Concerns: Cac van de nhu thien kien (bias), sinh noi dung doc hai, be khoa (jailbreaking) hoac tiet lo thong tin bao mat.
