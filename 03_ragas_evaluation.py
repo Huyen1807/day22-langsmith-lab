@@ -23,9 +23,11 @@ warnings.filterwarnings("ignore")   # suppress RAGAS deprecation warnings
 
 from pathlib import Path
 
+
 # ── 1. Imports ───────────────────────────────────────────────────────────────
 # TODO: import RAGAS evaluate + dataset classes
 from ragas import evaluate, EvaluationDataset, SingleTurnSample
+from ragas.run_config import RunConfig
 
 # TODO: import the 4 metric instances (NOT from ragas.metrics.collections)
 from ragas.metrics import (
@@ -36,9 +38,8 @@ from ragas.metrics import (
 )
 
 # TODO: import LangChain components (same as steps 1 & 2)
-from langchain_community.embeddings import OpenAIEmbeddings
-from langchain_community.chat_models import ChatOpenAI
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+from langchain_openai import ChatOpenAI
+from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_community.vectorstores import FAISS
@@ -47,6 +48,7 @@ from langsmith import traceable
 
 # TODO: import numpy for averaging
 import numpy as np
+import pandas as pd
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -162,10 +164,10 @@ QA_PAIRS = [
 # ── 3. Prompt templates (same as step 2) ────────────────────────────────────
 # TODO: define PROMPT_V1 and PROMPT_V2 (copy from step 2)
 SYSTEM_V1 = (
-    "You are a helpful AI assistant. "
-    "Answer the user's question using ONLY the provided context. "
-    "Keep your answer concise (2-4 sentences). "
-    "If the context does not contain the answer, say: 'I don't have enough information.'\n\n"
+    "You are a strict AI assistant. "
+    "Answer the user's question using ONLY the provided context and absolutely NO external knowledge. "
+    "Keep your answer concise (1-3 sentences). "
+    "If the context does not contain the exact answer, your only response must be: 'I don't have enough information.'\n\n"
     "Context:\n{context}"
 )
 PROMPT_V1 = ChatPromptTemplate.from_messages([
@@ -194,16 +196,16 @@ PROMPTS = {
 
 
 # ── 4. Build vectorstore (reuse logic from step 1) ───────────────────────────
-github_token = os.getenv("GITHUB_TOKEN")
-github_base_url = "https://models.inference.ai.azure.com"
+# embeddings = OpenAIEmbeddings(
+#     model="text-embedding-3-small",
+#     api_key=github_token,      
+#     base_url=github_base_url,  
+#     default_headers={"Authorization": f"Bearer {github_token}"},
+#     check_embedding_ctx_length=False
+# )
 
-embeddings = OpenAIEmbeddings(
-    model="text-embedding-3-small",
-    api_key=github_token,      
-    base_url=github_base_url,  
-    default_headers={"Authorization": f"Bearer {github_token}"},
-    check_embedding_ctx_length=False
-)
+# Sử dụng Local Embeddings để tránh bị Rate Limit 429 của Github API
+embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 
 def build_vectorstore():
     """
@@ -218,8 +220,8 @@ def build_vectorstore():
     # TODO: read your dataset file
     text = Path("data/knowledge_base.txt").read_text()
 
-    # TODO: create a text splitter and split the text
-    splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=50)
+    # Tăng chunk_size và chunk_overlap để ngữ cảnh đầy đủ hơn, không bị đứt đoạn
+    splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
     chunks = splitter.split_text(text)
     print(f"Split into {len(chunks)} chunks")
 
@@ -259,16 +261,27 @@ def collect_rag_outputs(vectorstore, prompt_version: str) -> list:
     Returns a list of dicts with keys: question, reference, answer, contexts.
     """
     # TODO: create retriever, llm, and select the right prompt
-    retriever = vectorstore.as_retriever(search_kwargs={"k": 3})
+    # Lấy 5 đoạn văn bản thay vì 3 để AI có thêm dữ liệu chính xác
+    retriever = vectorstore.as_retriever(search_kwargs={"k": 5})
     
-    github_token = os.getenv("GITHUB_TOKEN")
-    github_base_url = "https://models.inference.ai.azure.com"
-    
-    llm = ChatOpenAI(
-    model=os.getenv("DEFAULT_LLM_MODEL", "gpt-4o-mini"), 
-    api_key=github_token,
-    base_url=github_base_url,
-    )
+    groq_api_key = os.getenv("GROQ_API_KEY")
+
+    if groq_api_key:
+        print("🚀 Sử dụng Groq API (Llama 4 Scout) cho quá trình RAG")
+        llm = ChatOpenAI(
+            model="meta-llama/llama-4-scout-17b-16e-instruct", 
+            api_key=groq_api_key,
+            base_url="https://api.groq.com/openai/v1",
+        )
+    else:
+        print("⚠️ Sử dụng Github API (Dễ bị Rate Limit)")
+        github_token = os.getenv("GITHUB_TOKEN")
+        github_base_url = "https://models.inference.ai.azure.com"
+        llm = ChatOpenAI(
+            model=os.getenv("DEFAULT_LLM_MODEL", "gpt-4o-mini"), 
+            api_key=github_token,
+            base_url=github_base_url,
+        )
     
     prompt    = PROMPTS[prompt_version]
 
@@ -325,60 +338,79 @@ def run_ragas_eval(rag_results: list, version: str) -> dict:
     dataset = build_ragas_dataset(rag_results)
 
     # TODO: create LLM and embeddings for RAGAS to use
-    github_token = os.getenv("GITHUB_TOKEN")
-    github_base_url = "https://models.inference.ai.azure.com"
-    ragas_llm = ChatOpenAI(
-        model="gpt-4o", 
-        api_key=github_token,
-        base_url=github_base_url,
-    )
+    groq_api_key = os.getenv("GROQ_API_KEY")
 
-    # TODO: create an OpenAIEmbeddings instance
-    ragas_emb = OpenAIEmbeddings(
-        model="text-embedding-3-small",
-        api_key=github_token,     
-        base_url=github_base_url,  
-        default_headers={"Authorization": f"Bearer {github_token}"}, 
-        check_embedding_ctx_length=False                             
-    )
+    if groq_api_key:
+        # Sử dụng model khác nhau cho V1 và V2 để nhân đôi quỹ token
+        # Dùng các model mới của năm 2026 để tránh bị decommission
+        model_name = "qwen/qwen3-32b" if version == "v1" else "openai/gpt-oss-20b"
+        print(f"🚀 Sử dụng Groq API ({model_name}) cho quá trình RAGAS Evaluation {version.upper()}")
+        ragas_llm = ChatOpenAI(
+            model=model_name,  
+            api_key=groq_api_key,
+            base_url="https://api.groq.com/openai/v1",
+            timeout=60,
+            max_retries=2, 
+        )
+    else:
+        github_token = os.getenv("GITHUB_TOKEN")
+        github_base_url = "https://models.inference.ai.azure.com"
+        ragas_llm = ChatOpenAI(
+            model="gpt-4o-mini", 
+            api_key=github_token,
+            base_url=github_base_url,
+            timeout=120,
+            max_retries=10,
+        )
+
+    # TODO: create an OpenAIEmbeddings instance (SWITCHED TO LOCAL)
+    ragas_emb = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
     
     from ragas.llms import LangchainLLMWrapper
     from ragas.embeddings import LangchainEmbeddingsWrapper
+    from ragas.metrics import Faithfulness, ContextRecall, ContextPrecision
     
     ragas_llm_wrapped = LangchainLLMWrapper(ragas_llm)
     ragas_emb_wrapped = LangchainEmbeddingsWrapper(ragas_emb)
+
+    # Groq không hỗ trợ n>1, phải khởi tạo lại từng metric với llm/embeddings cụ thể
+    # và loại bỏ answer_relevancy (metric này yêu cầu n=3)
+    faithfulness_metric    = Faithfulness(llm=ragas_llm_wrapped)
+    context_recall_metric  = ContextRecall(llm=ragas_llm_wrapped)
+    context_precision_metric = ContextPrecision(llm=ragas_llm_wrapped)
+
+    METRICS_TO_RUN = [faithfulness_metric, context_recall_metric, context_precision_metric]
+    METRIC_KEYS    = ["faithfulness", "context_recall", "context_precision"]
 
     # TODO: run evaluate() — this makes many LLM calls!
     print("Đang chạy RAGAS evaluation (sẽ tốn vài phút)...")
     result = evaluate(
         dataset,
-        metrics=[faithfulness, answer_relevancy, context_recall, context_precision],
-        llm=ragas_llm_wrapped,        
-        embeddings=ragas_emb_wrapped,
+        metrics=METRICS_TO_RUN,
         run_config=RunConfig(
-        timeout=180,      # Tăng thời gian chờ lên 180 giây (mặc định thường là 60)
-        max_workers=2,    # Chỉ chạy 2 câu hỏi cùng lúc (thay vì mặc định là 16)
-        max_retries=3     # Thử lại 3 lần nếu gặp lỗi mạng
+            timeout=120,
+            max_workers=2,
+            max_retries=10,
+        )
     )
-    )
-
+    
     # TODO: extract mean scores
     scores = {}
-    try:
-        for key in ["faithfulness", "answer_relevancy", "context_recall", "context_precision"]:
-            scores[key] = result[key]
-        
-# CÁCH 2: Tính thủ công phòng trường hợp bài Lab yêu cầu loại bỏ giá trị rỗng (None/NaN)
-    except TypeError:
-        df = result.to_pandas() # Chuyển kết quả 50 câu thành bảng Excel (DataFrame)
-        for key in ["faithfulness", "answer_relevancy", "context_recall", "context_precision"]:
-            raw = df[key].dropna().tolist() # Lấy cột điểm, bỏ các dòng bị lỗi None
-            scores[key] = float(np.mean(raw))
+    df = result.to_pandas()
+    for key in METRIC_KEYS:
+        if key in df.columns:
+            raw = pd.to_numeric(df[key], errors='coerce').dropna().tolist()
+            scores[key] = float(np.mean(raw)) if raw else 0.0
+        else:
+            scores[key] = 0.0
+    # answer_relevancy không chạy được với Groq (n>1), đặt bằng NaN
+    scores["answer_relevancy"] = scores.get("answer_relevancy", float("nan"))
 
     # TODO: print and return scores
     for k, v in scores.items():
-        star = " ⭐" if k == "faithfulness" and v >= 0.8 else ""
-        print(f"  {k:30s}: {v:.4f}{star}")
+        star = " ⭐" if k == "faithfulness" and isinstance(v, float) and v >= 0.8 else ""
+        val_str = f"{v:.4f}" if isinstance(v, float) and not (v != v) else "N/A (Groq không hỗ trợ)"
+        print(f"  {k:30s}: {val_str}{star}")
     return scores
 
 
@@ -401,12 +433,18 @@ def main():
 
     # TODO: print comparison table
     for metric in ["faithfulness", "answer_relevancy", "context_recall", "context_precision"]:
-        s1, s2 = v1_scores[metric], v2_scores[metric]
-        winner = "← V1" if s1 > s2 else "← V2"
-        print(f"  {metric:30s}: V1={s1:.4f}  V2={s2:.4f}  {winner}")
+        s1, s2 = v1_scores.get(metric, float("nan")), v2_scores.get(metric, float("nan"))
+        # Xử lý trường hợp nan (answer_relevancy không chạy được với Groq)
+        is_nan_s1 = not isinstance(s1, float) or (s1 != s1)
+        is_nan_s2 = not isinstance(s2, float) or (s2 != s2)
+        if is_nan_s1 or is_nan_s2:
+            print(f"  {metric:30s}: N/A (không hỗ trợ với Groq API)")
+        else:
+            winner = "← V1" if s1 > s2 else "← V2"
+            print(f"  {metric:30s}: V1={s1:.4f}  V2={s2:.4f}  {winner}")
 
     # TODO: check faithfulness target
-    best_faith = max(v1_scores["faithfulness"], v2_scores["faithfulness"])
+    best_faith = max(v1_scores.get("faithfulness", 0.0), v2_scores.get("faithfulness", 0.0))
     if best_faith >= 0.8:
         print(f"✅ Target met: faithfulness = {best_faith:.4f}")
     else:
